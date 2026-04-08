@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coordinator Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#07090f;--surf:#0e1219;--surf2:#141820;
+    --border:#1e2535;--b2:#2a3348;
+    --cyan:#0cf2c8;--cdim:rgba(12,242,200,0.08);
+    --gold:#f5c542;--gdim:rgba(245,197,66,0.1);
+    --red:#ff4d6a;--rdim:rgba(255,77,106,0.1);
+    --green:#00e676;--amber:#ffa500;
+    --text:#b8c8e0;--muted:#5a7090;--white:#e8f0fc;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;font-size:13px;min-height:100vh;overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(12,242,200,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(12,242,200,0.02) 1px,transparent 1px);background-size:32px 32px;pointer-events:none;z-index:0}
+
+  header{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:54px;background:rgba(7,9,15,0.95);border-bottom:1px solid var(--border);backdrop-filter:blur(12px)}
+  .logo{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600;color:var(--white)}
+  .logo em{color:var(--cyan);font-style:normal}
+  .hright{display:flex;align-items:center;gap:12px}
+  .my-id{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);background:var(--surf2);border:1px solid var(--border);padding:3px 9px;border-radius:2px}
+  .my-id span{color:var(--cyan)}
+  .role-badge{display:flex;align-items:center;gap:6px;padding:4px 12px;border-radius:2px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;transition:all .4s}
+  .role-badge.leader{background:var(--gdim);color:var(--gold);border:1px solid rgba(245,197,66,0.3)}
+  .role-badge.backup{background:rgba(90,112,144,0.1);color:var(--muted);border:1px solid var(--b2)}
+  .rdot{width:7px;height:7px;border-radius:50%;background:currentColor}
+  .role-badge.leader .rdot{animation:blink 1.8s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+  .ws-ind{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+  .ws-dot{width:7px;height:7px;border-radius:50%;background:var(--red);transition:background .3s}
+  .ws-dot.ok{background:var(--cyan);box-shadow:0 0 7px var(--cyan)}
+
+  main{position:relative;z-index:1;max-width:1500px;margin:0 auto;padding:20px 24px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+
+  .metrics{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .metric{background:var(--surf);border:1px solid var(--border);border-radius:3px;padding:14px 16px;position:relative;overflow:hidden}
+  .metric::after{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+  .metric.m1::after{background:var(--cyan)}.metric.m2::after{background:var(--gold)}
+  .metric.m3::after{background:var(--red)}.metric.m4::after{background:var(--amber)}
+  .metric.m5::after{background:var(--muted)}
+  .mlabel{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:7px}
+  .mval{font-family:'IBM Plex Mono',monospace;font-size:28px;font-weight:600;line-height:1;color:var(--white)}
+  .mval.c{color:var(--cyan)}.mval.g{color:var(--gold)}.mval.r{color:var(--red)}.mval.a{color:var(--amber)}
+
+  .leader-box{grid-column:1/-1;background:var(--surf);border:1px solid rgba(245,197,66,0.25);border-radius:3px;padding:14px 16px;display:flex;align-items:center;gap:16px}
+  .leader-crown{font-size:22px}
+  .leader-info{flex:1}
+  .leader-label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:3px}
+  .leader-id{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:var(--gold)}
+  .leader-url{font-size:11px;color:var(--muted);margin-top:2px}
+  .leader-pri{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);background:var(--surf2);border:1px solid var(--border);padding:3px 9px;border-radius:2px}
+
+  .panel{background:var(--surf);border:1px solid var(--border);border-radius:3px;overflow:hidden;display:flex;flex-direction:column}
+  .ph{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--border);background:rgba(0,0,0,0.2);flex-shrink:0}
+  .pt{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--white);display:flex;align-items:center;gap:7px}
+  .cnt{background:var(--cdim);color:var(--cyan);border:1px solid rgba(12,242,200,0.2);border-radius:2px;padding:1px 7px;font-size:11px}
+  .pb{padding:10px 12px;flex:1;overflow-y:auto;max-height:280px}
+
+  .item{display:flex;align-items:center;gap:9px;padding:9px 11px;background:var(--surf2);border:1px solid var(--border);border-radius:3px;margin-bottom:7px;animation:fi .2s ease}
+  @keyframes fi{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  .idot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .idot.on{background:var(--cyan);box-shadow:0 0 5px var(--cyan)}
+  .idot.off{background:var(--red)}
+  .iinfo{flex:1;overflow:hidden}
+  .iname{font-weight:600;color:var(--white);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .imeta{display:flex;gap:6px;margin-top:2px;flex-wrap:wrap}
+  .iurl{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+  .ipill{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:2px;padding:1px 6px;flex-shrink:0}
+  .cap{font-size:9px;background:rgba(12,242,200,0.07);color:var(--cyan);border:1px solid rgba(12,242,200,0.15);border-radius:2px;padding:1px 5px}
+  .load-bar{width:44px;height:4px;background:var(--border);border-radius:2px;overflow:hidden;flex-shrink:0}
+  .load-fill{height:100%;background:var(--cyan);border-radius:2px;transition:width .5s}
+
+  /* Task results */
+  .result-card{background:var(--surf2);border:1px solid var(--border);border-radius:3px;padding:10px 12px;margin-bottom:8px;animation:fi .2s ease}
+  .result-card.ok{border-left:3px solid var(--green)}
+  .result-card.error{border-left:3px solid var(--red)}
+  .result-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .result-task{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--white)}
+  .result-status{font-size:10px;font-weight:600;padding:1px 7px;border-radius:2px;text-transform:uppercase}
+  .result-status.ok{background:rgba(0,230,118,0.1);color:var(--green);border:1px solid rgba(0,230,118,0.2)}
+  .result-status.error{background:var(--rdim);color:var(--red);border:1px solid rgba(255,77,106,0.2)}
+  .result-ts{font-size:10px;color:var(--muted)}
+  .result-body{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--cyan);background:rgba(0,0,0,0.3);border-radius:2px;padding:7px 9px;word-break:break-all;white-space:pre-wrap}
+  .result-body.err-body{color:var(--red)}
+
+  /* Controls */
+  .ctrl{margin-bottom:14px}
+  .ctrl:last-child{margin-bottom:0}
+  .clabel{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:6px}
+  .irow{display:flex;gap:7px;flex-wrap:wrap}
+  input[type=text],input[type=number],select{flex:1;min-width:0;background:var(--surf2);border:1px solid var(--b2);color:var(--white);border-radius:2px;font-family:'IBM Plex Mono',monospace;font-size:12px;padding:8px 11px;outline:none;transition:border-color .2s}
+  input[type=text]:focus,input[type=number]:focus,select:focus{border-color:var(--cyan)}
+  input::placeholder{color:var(--muted)}
+  select option{background:var(--surf2)}
+  .btn{padding:8px 14px;border:none;border-radius:2px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap}
+  .bc{background:var(--cyan);color:#000}.bc:hover{background:#3fffd6}
+  .bo{background:transparent;color:var(--text);border:1px solid var(--b2)}.bo:hover{border-color:var(--cyan);color:var(--cyan)}
+
+  .task-form{background:var(--surf2);border:1px solid var(--border);border-radius:3px;padding:12px;margin-top:8px}
+  .task-form-title{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:10px}
+  .form-field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+  .form-field:last-child{margin-bottom:0}
+  .form-label{font-size:11px;color:var(--text)}
+  .form-hint{font-size:10px;color:var(--muted);margin-top:2px}
+
+  .log-tabs{display:flex;border-bottom:1px solid var(--border)}
+  .log-tab{padding:8px 14px;font-size:11px;cursor:pointer;font-family:'IBM Plex Mono',monospace;color:var(--muted);border-bottom:2px solid transparent;transition:all .15s}
+  .log-tab.active{color:var(--cyan);border-bottom-color:var(--cyan)}
+  .log-body{padding:8px 10px;height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;font-family:'IBM Plex Mono',monospace}
+  .le{display:flex;gap:9px;font-size:11px;padding:2px 0;border-bottom:1px solid rgba(30,37,53,0.4)}
+  .lt{color:var(--muted);flex-shrink:0}
+  .lm{color:var(--text);line-height:1.4}
+  .lm.err{color:var(--red)}
+
+  .empty{text-align:center;color:var(--muted);padding:28px;font-size:11px}
+  ::-webkit-scrollbar{width:3px}
+  ::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px}
+
+  @media(max-width:1100px){main{grid-template-columns:1fr 1fr}}
+  @media(max-width:700px){main{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">COORD<em>.</em>NET &nbsp;<span style="color:var(--muted);font-size:11px;font-weight:400" id="hName"></span></div>
+  <div class="hright">
+    <div class="my-id">ID: <span id="hId">—</span></div>
+    <div class="my-id">PRI: <span id="hPri" style="color:var(--gold)">—</span></div>
+    <div class="ws-ind"><div class="ws-dot" id="wsDot"></div><span id="wsLbl">conectando</span></div>
+    <div class="role-badge backup" id="roleBadge"><div class="rdot"></div><span id="roleText">BACKUP</span></div>
+  </div>
+</header>
+
+<main>
+
+  <div class="metrics">
+    <div class="metric m1"><div class="mlabel">Workers</div><div class="mval c" id="mW">0</div></div>
+    <div class="metric m2"><div class="mlabel">Peers</div><div class="mval g" id="mP">0</div></div>
+    <div class="metric m3"><div class="mlabel">Timeouts</div><div class="mval r" id="mT">0</div></div>
+    <div class="metric m4"><div class="mlabel">Mi Prioridad</div><div class="mval a" id="mPri">—</div></div>
+    <div class="metric m5"><div class="mlabel">Rol</div><div class="mval" id="mRole" style="font-size:18px">—</div></div>
+  </div>
+
+  <div class="leader-box" id="leaderBox">
+    <div class="leader-crown">👑</div>
+    <div class="leader-info">
+      <div class="leader-label">Coordinador Líder actual</div>
+      <div class="leader-id" id="leaderId">Sin líder detectado</div>
+      <div class="leader-url" id="leaderUrl"></div>
+    </div>
+    <div class="leader-pri">PRI: <span id="leaderPri">—</span></div>
+  </div>
+
+  <!-- Workers -->
+  <div class="panel">
+    <div class="ph"><div class="pt">Workers <span class="cnt" id="wCnt">0</span></div></div>
+    <div class="pb"><div id="workerList"><div class="empty">Sin workers registrados</div></div></div>
+  </div>
+
+  <!-- Peers -->
+  <div class="panel">
+    <div class="ph"><div class="pt">Coordinadores Peers <span class="cnt" id="pCnt">0</span></div></div>
+    <div class="pb"><div id="peerList"><div class="empty">Sin peers conocidos</div></div></div>
+  </div>
+
+  <!-- Resultados de tareas -->
+  <div class="panel">
+    <div class="ph">
+      <div class="pt">Resultados de Tareas <span class="cnt" id="rCnt">0</span></div>
+      <button class="btn bo" style="padding:3px 8px;font-size:10px" onclick="clearResults()">limpiar</button>
+    </div>
+    <div class="pb" id="resultList"><div class="empty">Sin resultados aún</div></div>
+  </div>
+
+  <!-- Controles -->
+  <div class="panel">
+    <div class="ph"><div class="pt">Controles</div></div>
+    <div class="pb">
+
+      <div class="ctrl">
+        <div class="clabel">Conectar a Coordinator</div>
+        <div class="irow">
+          <input type="text" id="inPeer" placeholder="https://otro.ngrok.io" />
+          <button class="btn bc" onclick="connectPeer()">＋ Conectar</button>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="clabel">Asignar Tarea</div>
+        <select id="taskSelect" onchange="updateTaskForm()">
+          <option value="">— Selecciona una tarea —</option>
+          <option value="math_compute">🔢 math_compute — Calculadora</option>
+          <option value="http_fetch">🌐 http_fetch — Fetch URL</option>
+          <option value="search_text">🔍 search_text — Buscar texto</option>
+          <option value="stats_compute">📊 stats_compute — Estadísticas</option>
+          <option value="vector_distance">📐 vector_distance — Distancia vectorial</option>
+          <option value="http_latency">⏱ http_latency — Latencia URL</option>
+          <option value="custom">✏️ Personalizada</option>
+        </select>
+
+        <div id="taskForm" style="display:none" class="task-form">
+          <div class="task-form-title" id="taskFormTitle">Parámetros</div>
+          <div id="taskFields"></div>
+          <div style="margin-top:10px">
+            <button class="btn bc" onclick="assignTask()" style="width:100%">▶ Asignar Tarea</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="clabel">Acciones</div>
+        <div class="irow">
+          <button class="btn bo" onclick="forceSync()">⟳ Broadcast líder</button>
+          <button class="btn bo" onclick="requestData()">↺ Refrescar</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Logs -->
+  <div class="panel" style="grid-column:2/-1">
+    <div class="log-tabs">
+      <div class="log-tab active" onclick="switchTab('system',this)">Sistema</div>
+      <div class="log-tab" onclick="switchTab('error',this)">Errores</div>
+    </div>
+    <div class="log-body" id="logBody"></div>
+  </div>
+
+</main>
+
+<script>
+const proto = location.protocol==='https:'?'wss':'ws'
+const ws = new WebSocket(proto+'://'+location.host)
+let tab = 'system', last = null
+let localResults = []
+
+// ── Definición de formularios ──
+const TASK_FORMS = {
+  math_compute: {
+    title: '🔢 Calculadora básica',
+    fields: [
+      { id:'op', label:'Operación', type:'select', options:['add','sub','mul','div'], hint:'add=sumar  sub=restar  mul=multiplicar  div=dividir' },
+      { id:'a',  label:'Número A',  type:'number', placeholder:'10' },
+      { id:'b',  label:'Número B',  type:'number', placeholder:'5'  }
+    ],
+    build: () => ({
+      operation: document.getElementById('tf_op').value,
+      a: parseFloat(document.getElementById('tf_a').value),
+      b: parseFloat(document.getElementById('tf_b').value)
+    })
+  },
+  http_fetch: {
+    title: '🌐 Fetch a URL',
+    fields: [
+      { id:'url', label:'URL', type:'text', placeholder:'https://jsonplaceholder.typicode.com/todos/1' }
+    ],
+    build: () => ({ url: document.getElementById('tf_url').value.trim() })
+  },
+  search_text: {
+    title: '🔍 Buscar en texto',
+    fields: [
+      { id:'text',  label:'Texto donde buscar', type:'text', placeholder:'hola mundo hola' },
+      { id:'query', label:'Palabra a buscar',    type:'text', placeholder:'hola' }
+    ],
+    build: () => ({
+      text:  document.getElementById('tf_text').value,
+      query: document.getElementById('tf_query').value
+    })
+  },
+  stats_compute: {
+    title: '📊 Estadísticas de lista',
+    fields: [
+      { id:'numbers', label:'Números (separados por coma)', type:'text', placeholder:'1, 2, 3, 4, 5' }
+    ],
+    build: () => ({
+      numbers: document.getElementById('tf_numbers').value.split(',').map(n=>parseFloat(n.trim())).filter(n=>!isNaN(n))
+    })
+  },
+  vector_distance: {
+    title: '📐 Distancia entre vectores 2D',
+    fields: [
+      { id:'ax', label:'Vector A  —  X', type:'number', placeholder:'0' },
+      { id:'ay', label:'Vector A  —  Y', type:'number', placeholder:'0' },
+      { id:'bx', label:'Vector B  —  X', type:'number', placeholder:'3' },
+      { id:'by', label:'Vector B  —  Y', type:'number', placeholder:'4' }
+    ],
+    build: () => ({
+      a: [parseFloat(document.getElementById('tf_ax').value), parseFloat(document.getElementById('tf_ay').value)],
+      b: [parseFloat(document.getElementById('tf_bx').value), parseFloat(document.getElementById('tf_by').value)]
+    })
+  },
+  http_latency: {
+    title: '⏱ Latencia de URL',
+    fields: [
+      { id:'url', label:'URL', type:'text', placeholder:'https://google.com' }
+    ],
+    build: () => ({ url: document.getElementById('tf_url').value.trim() })
+  },
+  custom: {
+    title: '✏️ Tarea personalizada',
+    fields: [
+      { id:'capname', label:'Nombre de la capability', type:'text', placeholder:'mi_tarea_especial' },
+      { id:'payload', label:'Payload JSON', type:'text', placeholder:'{"clave":"valor"}', hint:'Escribe los parámetros en formato JSON' }
+    ],
+    build: () => {
+      let payload = {}
+      try { payload = JSON.parse(document.getElementById('tf_payload').value || '{}') } catch {}
+      return payload
+    },
+    getCapability: () => document.getElementById('tf_capname').value.trim()
+  }
+}
+
+function updateTaskForm() {
+  const cap = document.getElementById('taskSelect').value
+  const form = document.getElementById('taskForm')
+  const fields = document.getElementById('taskFields')
+  const title = document.getElementById('taskFormTitle')
+  if (!cap || !TASK_FORMS[cap]) { form.style.display='none'; return }
+  const def = TASK_FORMS[cap]
+  title.textContent = def.title
+  form.style.display = 'block'
+  fields.innerHTML = def.fields.map(f => {
+    if (f.type === 'select') {
+      return `<div class="form-field">
+        <label class="form-label">${f.label}</label>
+        <select id="tf_${f.id}">${f.options.map(o=>`<option value="${o}">${o}</option>`).join('')}</select>
+        ${f.hint?`<div class="form-hint">${f.hint}</div>`:''}
+      </div>`
+    }
+    return `<div class="form-field">
+      <label class="form-label">${f.label}</label>
+      <input type="${f.type}" id="tf_${f.id}" placeholder="${f.placeholder||''}" />
+      ${f.hint?`<div class="form-hint">${f.hint}</div>`:''}
+    </div>`
+  }).join('')
+}
+
+function assignTask() {
+  const cap = document.getElementById('taskSelect').value
+  if (!cap || !TASK_FORMS[cap]) return
+  const def = TASK_FORMS[cap]
+  const payload = def.build()
+  const capability = def.getCapability ? def.getCapability() : cap
+  if (!capability) return
+  ws.send(JSON.stringify({ type:'ui_assign_task', data:{ capability, payload } }))
+}
+
+// ── Resultados ──
+function renderResults(results) {
+  const list = document.getElementById('resultList')
+  document.getElementById('rCnt').textContent = results.length
+  if (!results.length) { list.innerHTML='<div class="empty">Sin resultados aún</div>'; return }
+  list.innerHTML = results.map(r => {
+    const bodyContent = r.status === 'ok'
+      ? formatResult(r.result)
+      : (r.error || 'Error desconocido')
+    return `<div class="result-card ${r.status}">
+      <div class="result-head">
+        <span class="result-task">${r.taskId}</span>
+        <span class="result-status ${r.status}">${r.status}</span>
+        <span class="result-ts">${r.ts}</span>
+      </div>
+      <div class="result-body ${r.status!=='ok'?'err-body':''}">${bodyContent}</div>
+    </div>`
+  }).join('')
+}
+
+function formatResult(result) {
+  if (result === null || result === undefined) return 'sin resultado'
+  if (typeof result === 'object') {
+    // Formato bonito por tipo de resultado
+    const keys = Object.keys(result)
+    if (keys.includes('result') && keys.length === 1) return String(result.result)
+    if (keys.includes('distance'))  return 'distancia: ' + result.distance
+    if (keys.includes('mean'))      return 'promedio: '+result.mean+'  min: '+result.min+'  max: '+result.max
+    if (keys.includes('count'))     return 'encontrado: '+result.count+' veces'
+    if (keys.includes('ms'))        return 'latencia: '+result.ms+' ms'
+    if (keys.includes('status') && keys.includes('body')) return 'HTTP '+result.status+'\n'+JSON.stringify(result.body, null, 2)
+    return JSON.stringify(result, null, 2)
+  }
+  return String(result)
+}
+
+function clearResults() {
+  localResults = []
+  document.getElementById('resultList').innerHTML = '<div class="empty">Sin resultados aún</div>'
+  document.getElementById('rCnt').textContent = '0'
+}
+
+// ── WS ──
+ws.onopen = () => {
+  document.getElementById('wsDot').classList.add('ok')
+  document.getElementById('wsLbl').textContent = 'conectado'
+  requestData()
+  setInterval(requestData, 4000)
+}
+ws.onclose = () => {
+  document.getElementById('wsDot').classList.remove('ok')
+  document.getElementById('wsLbl').textContent = 'desconectado'
+}
+ws.onmessage = e => {
+  let m; try { m = JSON.parse(e.data) } catch { return }
+  if (m.type === 'dashboard_data') render(m.data)
+}
+
+function requestData() {
+  if (ws.readyState === WebSocket.OPEN)
+    ws.send(JSON.stringify({ type:'get_dashboard_data', data:{} }))
+}
+
+function render(d) {
+  last = d
+  document.getElementById('hId').textContent  = d.myId || '—'
+  document.getElementById('hPri').textContent = d.priority ?? '—'
+  document.getElementById('hName').textContent = d.myId || ''
+
+  const rb = document.getElementById('roleBadge')
+  rb.className = 'role-badge ' + (d.isLeader ? 'leader' : 'backup')
+  document.getElementById('roleText').textContent = d.isLeader ? 'LÍDER' : 'BACKUP'
+
+  document.getElementById('mW').textContent   = d.workers?.length ?? 0
+  document.getElementById('mP').textContent   = d.peers?.length   ?? 0
+  document.getElementById('mT').textContent   = d.metrics?.totalTimeouts ?? 0
+  document.getElementById('mPri').textContent = d.priority ?? '—'
+  document.getElementById('mRole').textContent = d.isLeader ? '👑' : '🛡'
+  document.getElementById('wCnt').textContent = d.workers?.length ?? 0
+  document.getElementById('pCnt').textContent = d.peers?.length   ?? 0
+
+  if (d.leader) {
+    document.getElementById('leaderId').textContent  = d.leader.id
+    document.getElementById('leaderUrl').textContent = d.leader.url
+    document.getElementById('leaderPri').textContent = d.leader.priority
+  } else {
+    document.getElementById('leaderId').textContent  = 'Sin líder detectado'
+    document.getElementById('leaderUrl').textContent = ''
+    document.getElementById('leaderPri').textContent = '—'
+  }
+
+  // Workers
+  const wl = document.getElementById('workerList')
+  if (!d.workers?.length) {
+    wl.innerHTML = '<div class="empty">Sin workers registrados</div>'
+  } else {
+    wl.innerHTML = d.workers.map(w=>`
+      <div class="item">
+        <div class="idot on"></div>
+        <div class="iinfo">
+          <div class="iname">${w.id}</div>
+          <div class="imeta">
+            <span class="iurl">${w.url}</span>
+            ${(w.capabilities||[]).map(c=>`<span class="cap">${c}</span>`).join('')}
+          </div>
+        </div>
+        <div class="load-bar"><div class="load-fill" style="width:${(w.load||0)*100}%"></div></div>
+        <div class="ipill">${ago(w.lastPulse)}</div>
+      </div>`).join('')
+  }
+
+  // Peers
+  const pl = document.getElementById('peerList')
+  if (!d.peers?.length) {
+    pl.innerHTML = '<div class="empty">Sin coordinadores conocidos</div>'
+  } else {
+    pl.innerHTML = d.peers.map(p=>`
+      <div class="item">
+        <div class="idot ${p.alive?'on':'off'}"></div>
+        <div class="iinfo">
+          <div class="iname">${p.id}</div>
+          <div class="imeta"><span class="iurl">${p.url}</span></div>
+        </div>
+        <div class="ipill">${p.alive?'vivo':'caído'}</div>
+      </div>`).join('')
+  }
+
+  // Resultados
+  if (d.taskResults?.length) {
+    localResults = d.taskResults
+    renderResults(localResults)
+  }
+
+  renderLogs(d.logs||[], d.errors||[])
+}
+
+function renderLogs(sl, el) {
+  const body = document.getElementById('logBody')
+  const logs = tab==='system' ? sl : el
+  if (!logs.length) { body.innerHTML='<div class="empty">Sin entradas</div>'; return }
+  body.innerHTML = logs.map(l=>`
+    <div class="le">
+      <span class="lt">${l.timestamp}</span>
+      <span class="lm ${tab==='error'?'err':''}">${l.message}</span>
+    </div>`).join('')
+}
+
+function switchTab(t, el) {
+  tab = t
+  document.querySelectorAll('.log-tab').forEach(x=>x.classList.remove('active'))
+  el.classList.add('active')
+  if (last) renderLogs(last.logs||[], last.errors||[])
+}
+
+function connectPeer() {
+  const url = document.getElementById('inPeer').value.trim()
+  if (!url) return
+  ws.send(JSON.stringify({ type:'ui_connect_peer', data:{ url } }))
+  document.getElementById('inPeer').value = ''
+}
+
+function forceSync() {
+  ws.send(JSON.stringify({ type:'ui_force_sync', data:{} }))
+}
+
+function ago(ts) {
+  if (!ts) return '—'
+  const d = Date.now()-ts
+  return d<1000?'ahora':d<60000?Math.floor(d/1000)+'s':Math.floor(d/60000)+'m'
+}
+
+document.getElementById('inPeer').addEventListener('keydown', e=>{ if(e.key==='Enter') connectPeer() })
+</script>
+</body>
+</html>
